@@ -1,28 +1,26 @@
 <?php
+
 class AutoLoader
 {
-    // create a property to store the directory
-    private $dirs;
+    private array $directories = [];
 
-    // create a function to execute the built-in autoload function
-    public function register()
+    public function register(): void
     {
         spl_autoload_register([$this, 'loadClass']);
     }
 
-    // create a function to register the directory
-    public function registerDir($dir)
+    public function registerDir(string $directory): void
     {
-        $this->dirs[] = $dir;
+        $this->directories[] = $directory;
     }
 
-    // create a function to define the detailed path
-    private function loadClass($className)
+    private function loadClass(string $className): void
     {
-        foreach ($this->dirs as $dir) {
-            $file = $dir . '/' . $className . '.php';
+        foreach ($this->directories as $directory) {
+            $file = $directory . '/' . $className . '.php';
             if (is_readable($file)) {
-                require $file;
+                require_once $file;
+
                 return;
             }
         }

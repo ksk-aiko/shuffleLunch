@@ -2,68 +2,55 @@
 
 class EmployeeController extends Controller
 {
-    public function index()
+    private EmployeeRepository $employees;
+
+    public function __construct()
     {
-
-        // データベースに接続
-        $mysqli = new mysqli('db', 'test_user', 'pass', 'test_database');
-        // 接続エラーの確認
-        if ($mysqli->connect_error) {
-            throw new RuntimeException('mysqliの接続に失敗しました。', $mysqli->connect_error);
-        }
-
-
-        $result = $mysqli->query('SELECT * FROM employees');
-        if (!$result) {
-            throw new RuntimeException('クエリの実行に失敗しました。', $mysqli->error);
-        }
-        $employees = $result->fetch_all(MYSQLI_ASSOC);
-
-        $error = '';
-
-
-        include __DIR__ . '/../views/employee.php';
+        $this->employees = new EmployeeRepository(new Database());
     }
 
-    public function create()
+    public function index(): string
     {
-        // データベースに接続
-        $mysqli = new mysqli('db', 'test_user', 'pass', 'test_database');
-        // 接続エラーの確認
-        if ($mysqli->connect_error) {
-            throw new RuntimeException('mysqliの接続に失敗しました。', $mysqli->connect_error);
+        return $this->renderEmployeeForm();
+    }
+
+    public function create(): string
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            return $this->renderEmployeeForm();
         }
 
-        $result = $mysqli->query('SELECT * FROM employees');
-        if (!$result) {
-            throw new RuntimeException('クエリの実行に失敗しました。', $mysqli->error);
-        }
-        $employees = $result->fetch_all(MYSQLI_ASSOC);
+        $name = trim((string) ($_POST['name'] ?? ''));
+        $error = $this->validateName($name);
 
-        $error = '';
-        
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $name = trim($_POST['name']);
-
-            if (empty($name)) {
-                $error = '社員名を入力してください。';
-            } elseif (strlen($name) > 255) {
-                $error = '社員名は255文字以内で入力してください。';
-            } else {
-                $stmt = $mysqli->prepare('INSERT INTO employees (name) VALUES (?)');
-                if (!$stmt) {
-                    throw new RuntimeException('ステートメントの準備に失敗しました。', $mysqli->error);
-                }
-                $stmt->bind_param('s', $name);
-                if (!$stmt->execute()) {
-                    throw new RuntimeException('ステートメントの実行に失敗しました。', $stmt->error);
-                }
-                $stmt->close();
-                header('Location:/employee/create');
-                exit;
-            }
+        if ($error === '') {
+            $this->employees->create($name);
+            header('Location: /employee/create');
+            exit;
         }
 
-        include __DIR__ . '/../views/employee.php';
+        return $this->renderEmployeeForm($name, $error);
+    }
+
+    private function renderEmployeeForm(string $name = '', string $error = ''): string
+    {
+        return $this->render('employee', [
+            'employees' => $this->employees->all(),
+            'error' => $error,
+            'name' => $name,
+        ]);
+    }
+
+    private function validateName(string $name): string
+    {
+        if ($name === '') {
+            return '社員名を入力してください。';
+        }
+
+        if (mb_strlen($name) > 255) {
+            return '社員名は255文字以内で入力してください。';
+        }
+
+        return '';
     }
 }

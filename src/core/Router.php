@@ -2,20 +2,22 @@
 
 class Router
 {
-    private $routes;
+    /** @var array<string, array{controller: string, action: string}> */
+    private array $routes;
 
-    public function __construct($routes)
+    /**
+     * @param array<string, array{controller: string, action: string}> $routes
+     */
+    public function __construct(array $routes)
     {
         $this->routes = $routes;
     }
 
-    public function resolve($pathInfo)
+    /**
+     * @return array{controller: string, action: string}|null
+     */
+    public function resolve(string $path): ?array
     {
-        // Loop through the routes.
-        foreach ($this->routes as $path => $pattern) { 
-            if ($path === $pathInfo) {
-                return $pattern;
-            }
-        }
+        return $this->routes[$path] ?? null;
     }
 }
