@@ -2,8 +2,8 @@
 
 class Application
 {
-    private $router;
-    private $response;
+    private Router $router;
+    private Response $response;
 
     public function __construct()
     {
@@ -11,38 +11,38 @@ class Application
         $this->response = new Response();
     }
 
-    public function run()
+    public function run(): void
     {
         try {
             $params = $this->router->resolve($this->getPathInfo());
-            if (! $params) {
+            if ($params === null) {
                 throw new HttpNotFoundException();
             }
-            $controller = $params['controller'];
-            $action = $params['action'];
-            $this->runAction($controller, $action);
+
+            $this->runAction($params['controller'], $params['action']);
         } catch (HttpNotFoundException) {
             $this->render404Page();
         }
-        
+
         $this->response->send();
     }
 
-    private function runAction($controllerName, $action)
+    private function runAction(string $controllerName, string $action): void
     {
-        // Convert the controller name to the class name
         $controllerClass = ucfirst($controllerName) . 'Controller';
-        if (!class_exists($controllerClass)) {
+        if (!class_exists($controllerClass) || !is_subclass_of($controllerClass, Controller::class)) {
             throw new HttpNotFoundException();
         }
-        // Create an instance of the controller class
+
         $controller = new $controllerClass();
-        // Run the action and get the content
         $content = $controller->run($action);
         $this->response->setContent($content);
     }
-    
-    private function registerRoutes()
+
+    /**
+     * @return array<string, array{controller: string, action: string}>
+     */
+    private function registerRoutes(): array
     {
         return [
             '/' => ['controller' => 'shuffle', 'action' => 'index'],
@@ -52,15 +52,16 @@ class Application
         ];
     }
 
-    private function getPathInfo()
+    private function getPathInfo(): string
     {
-        return $_SERVER['REQUEST_URI'];
+        return parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
     }
 
-    private function render404Page()
+    private function render404Page(): void
     {
-        $this->response->setStatusCode("404");
-        $this->response->setStatusText("Not Found");
+        $this->response->setStatusCode(404);
+        $this->response->setStatusText('Not Found');
+        $path = htmlspecialchars($_SERVER['REQUEST_URI'] ?? '/', ENT_QUOTES, 'UTF-8');
 
         $content = <<<EOT
             <!DOCTYPE html>
@@ -70,7 +71,7 @@ class Application
             </head>
             <body>
                 <h1>404 Not Found</h1>
-                <p>The requested URL {$_SERVER['REQUEST_URI']} was not found on this server.</p>
+                <p>The requested URL {$path} was not found on this server.</p>
             </body>
             </html>
         EOT;

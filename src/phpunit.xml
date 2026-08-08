@@ -1,4 +1,9 @@
 <phpunit colors="true"
          verbose="true"
-         bootstrap="vendor/autoload.php">
+         bootstrap="bootstrap.php">
+    <testsuites>
+        <testsuite name="Application">
+            <directory>tests</directory>
+        </testsuite>
+    </testsuites>
 </phpunit>

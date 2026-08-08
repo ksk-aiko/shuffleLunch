@@ -2,28 +2,27 @@
 
 class Response
 {
-    private $content;
-    private $statusCode = "200";
-    private $statusText = "OK";
+    private string $content = '';
+    private int $statusCode = 200;
+    private string $statusText = 'OK';
 
-    public function __construct() {
-
-    }
-
-
-    public function setContent($content) {
+    public function setContent(string $content): void
+    {
         $this->content = $content;
     }
 
-    public function setStatusCode($statusCode) {
+    public function setStatusCode(int $statusCode): void
+    {
         $this->statusCode = $statusCode;
     }
 
-    public function setStatusText($statusText) {
+    public function setStatusText(string $statusText): void
+    {
         $this->statusText = $statusText;
     }
 
-    public function send() {
+    public function send(): void
+    {
         header('HTTP/1.1 ' . $this->statusCode . ' ' . $this->statusText);
         echo $this->content;
     }
